@@ -9,6 +9,7 @@ import recuriterRouter from "./routes/recuriter/index.js";
 import candidateRouter from "./routes/candidate/index.js";
 import applicationRouter from "./routes/application/index.js";
 import uploadRouter from "./routes/uploads/index.js";
+import { hidePasswordInReplies } from "../lib/hidePassword.js";
 
 const app = express();
 const PORT = 3000;
@@ -39,6 +40,8 @@ app.use(urlencoded({ extended: true }));
 app.use(json());
 app.use(cookieParser());
 app.use(apiLimiter);
+
+hidePasswordInReplies(app);
 
 app.get("/", (req, res) => {
   res.send("Hello world");

@@ -45,6 +45,9 @@
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
     "@types/multer": "^2.1.0",
-    "@types/streamifier": "^0.1.2"
+    "@types/streamifier": "^0.1.2",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "vitest": "^4.1.12"
   }
 }

@@ -104,6 +104,7 @@ async function main() {
   });
 
   let createdCount = 0;
+  let refreshedCount = 0;
   let skippedCount = 0;
 
   for (const job of scrapedJobs) {
@@ -126,7 +127,24 @@ async function main() {
     });
 
     if (existing) {
-      skippedCount += 1;
+      const updateData: {
+        expiresAt: Date;
+        applyLink?: string;
+        logo?: string;
+      } = {
+        expiresAt: oneMonthLater,
+      };
+      const applyLink = job.applyLink?.trim();
+      const logo = job.logo?.trim();
+
+      if (applyLink) updateData.applyLink = applyLink;
+      if (logo) updateData.logo = logo;
+
+      await prisma.job.update({
+        where: { id: existing.id },
+        data: updateData,
+      });
+      refreshedCount += 1;
       continue;
     }
 
@@ -165,6 +183,7 @@ async function main() {
     company: { id: company.id, name: company.name },
     jobsFromFile: scrapedJobs.length,
     jobsCreated: createdCount,
+    jobsRefreshed: refreshedCount,
     jobsSkipped: skippedCount,
   });
 }

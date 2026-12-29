@@ -18,9 +18,13 @@ import {
   sendSignupEmail,
   sendPasswordResetEmail,
 } from "../../services/emailService.js";
-import { VerificationType } from "@prisma/client";
+import { Role, VerificationType } from "@prisma/client";
+import { JWT_SECRET } from "../../../lib/jwtSecret.js";
 
 const router = Router();
+
+// The only roles a person can pick for themselves at sign-up
+const SIGNUP_ROLES: string[] = [Role.RECRUITER, Role.CANDIDATE];
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -66,6 +70,8 @@ router.post(
         where: {
           email: email,
         },
+        // the Prisma client hides the hash by default; login needs it to compare
+        omit: { password: false },
       });
       if (!user) {
         res.status(401).send("email is not found");
@@ -77,10 +83,9 @@ router.post(
         res.status(401).send("password is wrong");
         return;
       }
-      const secret = process.env.JWT_SECRET || "stack_hire_2000";
       const token = jwt.sign(
         { email: user.email, id: user.id, role: user?.role },
-        secret,
+        JWT_SECRET,
         {
           expiresIn: "30d",
         },
@@ -167,6 +172,12 @@ router.post(
         return;
       }
 
+      // Checked before the OTP, so a rejected request does not use up the code
+      if (!SIGNUP_ROLES.includes(role)) {
+        res.status(400).json({ message: "Invalid role" });
+        return;
+      }
+
       // Verify OTP
       await verifyOTP(email, code, VerificationType.SIGNUP_VERIFICATION);
 
@@ -192,10 +203,9 @@ router.post(
       });
 
       // Generate JWT token
-      const secret = process.env.JWT_SECRET || "stack_hire_2000";
       const token = jwt.sign(
         { email: newUser.email, id: newUser.id, role: newUser.role },
-        secret,
+        JWT_SECRET,
         {
           expiresIn: "30d",
         },
